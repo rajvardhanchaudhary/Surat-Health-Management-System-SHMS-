@@ -23,9 +23,9 @@ jobs:
       - name: Build
         run: dotnet build backend/Backend.csproj --configuration Release --no-restore
 
-      - name: Test
+      - name: Run Unit Tests
         run: |
-          echo "No tests implemented yet."
+          dotnet test backend/Backend.Tests/Backend.Tests.csproj --configuration Release --no-build
 
   build-frontend:
     runs-on: ubuntu-latest
@@ -41,11 +41,40 @@ jobs:
         working-directory: frontend
         run: npm install
 
+      - name: Run Frontend Tests
+        working-directory: frontend
+        run: npm run test -- --coverage
+
       - name: Build
         working-directory: frontend
         run: npm run build
 
-      - name: Run linter
-        working-directory: frontend
+      - name: Upload frontend build artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: frontend-build
+          path: frontend/dist
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [build-backend, build-frontend]
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Download frontend build artifact
+        uses: actions/download-artifact@v3
+        with:
+          name: frontend-build
+          path: frontend/dist
+
+      # Backend Docker build and push could be added here
+
+      - name: Build and push Docker images
         run: |
-          echo "No lint configured yet."
+          docker build -t surat-health-backend ./backend
+          docker build -t surat-health-frontend ./frontend
+          echo "Skipping docker push in this pipeline; add your registry push here."
+
+      # Deploy steps can be added here, example: ssh deploy or cloud provider action
+      - name: Deployment placeholder
+        run: echo "Add deployment scripts here"
