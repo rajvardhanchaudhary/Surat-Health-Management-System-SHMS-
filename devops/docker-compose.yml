@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: devops/Dockerfile.backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - backend_data:/app/app.db
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - DOTNET_EnableDiagnostics=0
+    depends_on: []
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: devops/Dockerfile.frontend
+    ports:
+      - "5173:80"
+    environment:
+      - VITE_API_URL=http://localhost:5000
+
+volumes:
+  backend_data:
