@@ -1,40 +1,35 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SuratHealthManagementSystem.Data;
 using SuratHealthManagementSystem.Entities;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace SuratHealthManagementSystem.Repositories
 {
-    public class RegistrationRepository : IRegistrationRepository
+    public partial class RegistrationRepository : IRegistrationRepository
     {
-        private readonly ApplicationDbContext _context;
+        private readonly AppDbContext _context;
         private readonly ILogger<RegistrationRepository> _logger;
 
-        public RegistrationRepository(ApplicationDbContext context, ILogger<RegistrationRepository> logger)
+        public RegistrationRepository(AppDbContext context, ILogger<RegistrationRepository> logger)
         {
             _context = context;
             _logger = logger;
         }
 
-        public async Task<Registration> AddAsync(Registration registration, CancellationToken cancellationToken)
+        public async Task<Registration?> GetWithPaymentsAndPatientAsync(Guid registrationId, CancellationToken cancellationToken)
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-            try
-            {
-                _context.Registrations.Add(registration);
-                await _context.SaveChangesAsync(cancellationToken);
+            _logger.LogDebug("Fetching registration with payments and patient for Id: {RegistrationId}", registrationId);
 
-                await transaction.CommitAsync(cancellationToken);
-                _logger.LogInformation("New registration added with ID: {RegistrationId}", registration.RegistrationId);
-                return registration;
-            }
-            catch (System.Exception ex)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                _logger.LogError(ex, "Failed to add registration with PatientId: {PatientId}, RegistrationType: {RegistrationType}", registration.PatientId, registration.RegistrationType);
-                throw;
-            }
+            return await _context.Registrations
+                .Include(r => r.Payments)
+                .Include(r => r.Patient) // Include Patient as per method name contract to avoid null ref
+                .AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == registrationId, cancellationToken);
         }
+
+        // Existing methods omitted
     }
 }
